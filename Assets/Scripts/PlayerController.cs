@@ -26,6 +26,10 @@ public class PlayerController : MonoBehaviour
     private Direction currentDirection = Direction.Right;
     private string pendingItemToGenerate = "";
 
+    public Node currentlySelectedNode = null;
+
+    public bool IsHandEmpty => selectedPrefab == null;
+
     private void Start()
     {
         selectedPrefab = null;
@@ -43,9 +47,11 @@ public class PlayerController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             selectedPrefab = null;
-            if (ghostObject != null) ghostObject.gameObject.SetActive(false);
+            if (ghostObject != null && ghostObject.gameObject.activeSelf) ghostObject.gameObject.SetActive(false);
+            else if (currentlySelectedNode != null) DeselectNode();
         }
 
+        // --- Rotate the ghost object with mouse scroll wheel ---
         float scrollDelta = -Input.mouseScrollDelta.y;
         if (scrollDelta > 0f)
         {
@@ -98,28 +104,33 @@ public class PlayerController : MonoBehaviour
         }
 
         // --- 1. Left Click: Build ---
-        if (Input.GetMouseButtonDown(0) && selectedPrefab != null)
+        if (Input.GetMouseButtonDown(0))
         {
-            if (EconomyManager.Instance.currentMoney >= currentCost)
+            Vector3 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            mousePos.z = 0f;
+            Vector2Int cellPos = gridManager.WorldToCell(mousePos);
+
+            if (selectedPrefab != null)
             {
-                Vector3 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-                mousePos.z = 0f;
-                Vector2Int cellPos = gridManager.WorldToCell(mousePos);
-
-                if (gridManager.PlaceNode(mousePos, selectedPrefab, currentDirection))
+                if (EconomyManager.Instance.currentMoney >= currentCost)
                 {
-                    EconomyManager.Instance.SpendMoney(currentCost);
-
-                    Node newlyPlacedNode = gridManager.GetNodeAt(cellPos.x, cellPos.y);
-                    if (newlyPlacedNode is GeneratorNode generator)
+                    if (gridManager.PlaceNode(mousePos, selectedPrefab, currentDirection))
                     {
-                        generator.itemToGenerate = pendingItemToGenerate;
+                        EconomyManager.Instance.SpendMoney(currentCost);
+
+                        Node newlyPlacedNode = gridManager.GetNodeAt(cellPos.x, cellPos.y);
+                        if (newlyPlacedNode is GeneratorNode generator)
+                            generator.itemToGenerate = pendingItemToGenerate;
                     }
                 }
+                else Debug.Log("Not enough money!");
             }
             else
             {
-                Debug.Log("Not enough money!");
+                Node clickedNode = gridManager.GetNodeAt(cellPos.x, cellPos.y);
+
+                if (clickedNode != null) SelectNode(clickedNode);
+                else DeselectNode();
             }
         }
 
@@ -168,14 +179,35 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void SelectGenerator(string itemToGenerate) { selectedPrefab = generatorPrefab; currentCost = generatorPrefab.cost; pendingItemToGenerate = itemToGenerate; }
-    public void SelectPath() { selectedPrefab = pathPrefab; currentCost = pathPrefab.cost; }
-    public void SelectCollector() { selectedPrefab = collectorPrefab; currentCost = collectorPrefab.cost; }
-    public void SelectProcessor() { selectedPrefab = processorPrefab; currentCost = processorPrefab.cost; }
-    public void SelectSplitter() { selectedPrefab = splitterPrefab; currentCost = splitterPrefab.cost; }
-    public void SelectFilter() { selectedPrefab = filterPrefab; currentCost = filterPrefab.cost; }
-    public void SelectMerger() { selectedPrefab = mergerPrefab; currentCost = mergerPrefab.cost; }
-    public void SelectDrawer() { selectedPrefab = drawerPrefab; currentCost = drawerPrefab.cost; }
-    public void SelectInventory() { selectedPrefab = inventoryPrefab; currentCost = inventoryPrefab.cost; }
-    public void SelectThermalGenerator() { selectedPrefab = thermalGeneratorPrefab; currentCost = thermalGeneratorPrefab.cost; }
+    private void SelectNode(Node node)
+    {
+        currentlySelectedNode = node;
+        Debug.Log($"Selected Node: {node.GetType().Name}");
+
+        if (NodeUIManager.Instance != null)
+            NodeUIManager.Instance.ShowPanel(node);
+    }
+
+    private void DeselectNode()
+    {
+        if (currentlySelectedNode != null)
+        {
+            Debug.Log("No node selected.");
+            currentlySelectedNode = null;
+
+            if (NodeUIManager.Instance != null)
+                NodeUIManager.Instance.HidePanel();
+        }
+    }
+
+    public void SelectGenerator(string itemToGenerate) { selectedPrefab = generatorPrefab; currentCost = generatorPrefab.cost; pendingItemToGenerate = itemToGenerate; DeselectNode(); }
+    public void SelectPath() { selectedPrefab = pathPrefab; currentCost = pathPrefab.cost; DeselectNode(); }
+    public void SelectCollector() { selectedPrefab = collectorPrefab; currentCost = collectorPrefab.cost; DeselectNode(); }
+    public void SelectProcessor() { selectedPrefab = processorPrefab; currentCost = processorPrefab.cost; DeselectNode(); }
+    public void SelectSplitter() { selectedPrefab = splitterPrefab; currentCost = splitterPrefab.cost; DeselectNode(); }
+    public void SelectFilter() { selectedPrefab = filterPrefab; currentCost = filterPrefab.cost; DeselectNode(); }
+    public void SelectMerger() { selectedPrefab = mergerPrefab; currentCost = mergerPrefab.cost; DeselectNode(); }
+    public void SelectDrawer() { selectedPrefab = drawerPrefab; currentCost = drawerPrefab.cost; DeselectNode(); }
+    public void SelectInventory() { selectedPrefab = inventoryPrefab; currentCost = inventoryPrefab.cost; DeselectNode(); }
+    public void SelectThermalGenerator() { selectedPrefab = thermalGeneratorPrefab; currentCost = thermalGeneratorPrefab.cost; DeselectNode(); }
 }

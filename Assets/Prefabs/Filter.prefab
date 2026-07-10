@@ -327,9 +327,11 @@ MonoBehaviour:
   gridPosition: {x: 0, y: 0}
   outputDirection: 3
   cost: 40
+  powerCost: 0
+  hasPower: 1
   itemIndicator: {fileID: 5699826271512977779}
   isReadyToExport: 0
-  targetItemName: Steel
+  targetItemName: Coal
 --- !u!212 &6474778867002179471
 SpriteRenderer:
   serializedVersion: 3

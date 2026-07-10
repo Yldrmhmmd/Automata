@@ -3,7 +3,7 @@ using UnityEngine;
 public class FilterNode : Node
 {
     [Header("Filter Settings")]
-    public string targetItemName = "Steel";
+    public string targetItemName = "Coal";
 
     private Direction baseDirection;
     private Direction rightDirection;
@@ -18,6 +18,7 @@ public class FilterNode : Node
             initialized = true;
         }
 
+        // STEP 1: Item Acceptance Phase (Only runs if the node is completely empty)
         if (!HasItem())
         {
             Vector2Int behindOffset = -GetDirectionVector(baseDirection);
@@ -27,15 +28,19 @@ public class FilterNode : Node
             if (incoming != null && incoming.CanProvideItemTo(baseDirection))
             {
                 ReceiveItem(incoming.TakeItem(baseDirection), incoming.transform.position);
+            }
+        }
 
-                if (currentItem.itemName == targetItemName)
-                {
-                    outputDirection = rightDirection;
-                }
-                else
-                {
-                    outputDirection = baseDirection;
-                }
+        // STEP 2: Dynamic Routing Phase (Runs every tick as long as an item is present)
+        if (HasItem())
+        {
+            if (currentItem.itemName == targetItemName)
+            {
+                outputDirection = rightDirection;
+            }
+            else
+            {
+                outputDirection = baseDirection;
             }
         }
     }

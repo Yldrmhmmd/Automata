@@ -29,9 +29,17 @@ public class PauseMenuManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
+            bool canPause = true;
+
             if (playerController != null && 
                 playerController.ghostObject != null && 
                 playerController.ghostObject.gameObject.activeSelf)
+                canPause = false;
+            else if (playerController != null && playerController.currentlySelectedNode != null)
+                canPause = false;
+            else canPause = true;
+
+            if(!canPause)
                 return;
 
             if (isPaused) ResumeGame();
